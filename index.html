@@ -58,7 +58,7 @@ svg{display:block}
 .phone{--sat:0px;--sab:0px;position:relative;width:100%;height:100%;display:flex;flex-direction:column;overflow:hidden;background:var(--bg);isolation:isolate}
 .frame-only{display:none}
 /* real phone: full screen, the notch and home bar are the device's own */
-@media (max-width:559px){:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}}
+@media (max-width:559px){:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}.frame-only{display:none!important}}
 /* computer: draw a recent iPhone (393 x 852 screen) and scale it to fit the window */
 @media (min-width:560px){
   .scaler{position:relative;flex:none;width:calc(417px*var(--k,1));height:calc(876px*var(--k,1))}
