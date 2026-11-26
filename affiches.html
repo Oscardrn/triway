@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Affiches QR TriWay</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Barlow+Semi+Condensed:wght@600;700&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<style>
+/* Printed posters: always black on white, one A4 page per poste */
+*{box-sizing:border-box}
+body{margin:0;background:#E9EFEE;color:#0F2437;font:16px/1.4 'Atkinson Hyperlegible',system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;max-width:1000px;margin:0 auto;padding:20px 16px}
+header h1{margin:0;font:700 28px 'Barlow Semi Condensed',sans-serif}
+header p{margin:0;color:#4F6372}
+button,header a{font:700 17px 'Barlow Semi Condensed',sans-serif;border-radius:12px;padding:11px 18px;border:0;background:#0F2437;color:#fff;cursor:pointer;text-decoration:none}
+header a{background:#fff;color:#0F2437}
+nav{display:flex;gap:8px}
+main{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px;max-width:1000px;margin:0 auto;padding:0 16px 32px}
+.poster{background:#fff;border-radius:16px;padding:20px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
+.poster h2{margin:0;font:700 40px/1 'Barlow Semi Condensed',sans-serif}
+.colors{display:flex;gap:5px;width:100%;justify-content:center}
+.colors i{flex:1;max-width:34px;height:10px;border-radius:5px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.poster svg{width:100%;max-width:230px;height:auto}
+.poster p{margin:0;font-weight:700}
+.poster .where{font:700 24px 'Barlow Semi Condensed',sans-serif;border:3px solid #0F2437;border-radius:12px;padding:6px 16px}
+.poster small{color:#4F6372;word-break:break-all}
+@page{size:A4 portrait;margin:15mm}
+@media print{
+  body{background:#fff}
+  header{display:none}
+  main{display:block;max-width:none;padding:0}
+  .poster{height:262mm;justify-content:center;gap:9mm;border-radius:0;padding:0;break-after:page;break-inside:avoid}
+  .poster:last-child{break-after:auto}
+  .poster h2{font-size:64pt}
+  .colors i{max-width:14mm;height:5mm}
+  .poster svg{max-width:130mm;width:130mm}
+  .poster p{font-size:18pt}
+  .poster .where{font-size:30pt}
+}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Affiches QR des postes</h1><p>Une page A4 par poste, à coller à hauteur des yeux.</p></div>
+  <nav><a href="./">Retour à l'app</a><button type="button" id="print">Imprimer</button></nav>
+</header>
+<main id="list"></main>
+<script>
+(function(){
+'use strict';
+// keep in step with POSTES in index.html
+const POSTES=[['urg',1,'Urgences'],['rad',2,'Radiologie'],['bloc',3,'Bloc opératoire'],['ster',4,'Stérilisation'],['labo',5,'Laboratoire'],['cuis',6,'Cuisine'],['hosp',7,'Hospitalisation'],['phar',8,'Pharmacie'],['rea',9,'Réanimation']];
+const COLORS=['#E8590C','#D1264B','#7B3FC4','#1F9D55','#2F7DE1','#0E9FBF','#5B6B7A','#C026A3','#8A5A3C'];
+const base=location.protocol==='https:'?new URL('./',location.href).href:'https://oscardrn.github.io/triway/';
+function qrSVG(text){
+  const q=qrcode(0,'M');q.addData(text);q.make();
+  const n=q.getModuleCount();let d='';
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))d+='M'+c+' '+r+'h1v1h-1z';
+  return '<svg viewBox="-4 -4 '+(n+8)+' '+(n+8)+'" shape-rendering="crispEdges" role="img" aria-label="QR code"><rect x="-4" y="-4" width="'+(n+8)+'" height="'+(n+8)+'" fill="#fff"/><path d="'+d+'" fill="#000"/></svg>';
+}
+const list=document.getElementById('list');
+if(typeof qrcode!=='function'){list.textContent='Impossible de créer les QR codes. Vérifiez la connexion puis rechargez la page.';return}
+list.innerHTML=POSTES.map(([id,num,name])=>{
+  const url=base+'#poste-'+id;
+  return '<section class="poster"><h2>Où je jette ?</h2><div class="colors">'+COLORS.map(c=>'<i style="background:'+c+'"></i>').join('')+'</div>'+qrSVG(url)+'<p>Scannez avec l\'appareil photo de votre téléphone</p><div class="where">Poste '+num+' · '+name+'</div><small>'+url+'</small></section>';
+}).join('');
+document.getElementById('print').addEventListener('click',()=>window.print());
+})();
+</script>
+</body>
+</html>

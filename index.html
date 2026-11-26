@@ -14,6 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 <style>
 /* Layout concept: a phone-sized wayfinding app (home / points / manager), shown alone and centred.
    Signage language: hospital-style solid colour blocks, Barlow Semi Condensed codes, Atkinson Hyperlegible text. */
@@ -86,7 +87,7 @@ svg{display:block}
 .brand{font:700 20px var(--font-sign);letter-spacing:.02em;display:flex;align-items:center;gap:8px}
 .brand i{width:22px;height:22px;border-radius:6px;background:var(--ink);display:grid;place-items:center;color:var(--bg)}
 .brand i svg{width:14px;height:14px}
-.where{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:8px 8px 8px 12px;width:100%;text-align:left;margin-bottom:18px}
+.where{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:8px 8px 8px 12px;width:100%;text-align:left;margin-bottom:10px}
 .where .qr{width:36px;height:36px;border-radius:8px;background:var(--ink);color:var(--bg);display:grid;place-items:center;flex:none}
 .where .qr svg{width:22px;height:22px}
 .where b{display:block;font-weight:700;line-height:1.15}
@@ -253,6 +254,24 @@ input[type=range]{width:100%;accent-color:var(--ink)}
 .opt small{color:var(--ink-2)}
 .toast{position:absolute;left:50%;bottom:calc(var(--sab) + 84px);transform:translate(-50%,16px);z-index:60;max-width:calc(100% - 32px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:14px;font-weight:700;font-size:15px;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;text-align:center}
 .toast.on{opacity:1;transform:translate(-50%,0)}
+/* ---------- QR scanner ---------- */
+.scanbtn{margin:0 0 18px}
+a.btn{text-decoration:none}
+.scan{position:absolute;inset:0;z-index:80;background:#000;color:#fff;display:flex;flex-direction:column;overflow:hidden}
+.scan[hidden]{display:none}
+.scan video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.scan .aim{position:absolute;left:50%;top:46%;width:68%;max-width:290px;aspect-ratio:1;transform:translate(-50%,-50%);border:3px solid #fff;border-radius:26px;box-shadow:0 0 0 2000px rgba(0,0,0,.55)}
+.scan .hd{position:relative;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:calc(var(--sat) + 14px) 18px 0}
+.scan h3{margin:0;font:700 26px/1.1 var(--font-sign)}
+.scan .hd span{font-size:14px;opacity:.85}
+.scan .x{width:44px;height:44px;flex:none;border-radius:50%;border:0;background:rgba(255,255,255,.2);color:#fff;display:grid;place-items:center;font-size:20px}
+.scan .ft{position:relative;margin-top:auto;display:grid;gap:12px;text-align:center;padding:0 18px calc(var(--sab) + 16px)}
+.scan .ft p{margin:0;font-weight:700;min-height:2.8em}
+.scan .ft .btn{background:#fff;color:#0F2437;cursor:pointer}
+.scan .ft .btn:focus-within{outline:3px solid var(--focus);outline-offset:2px}
+.phone.scanning .statusbar{background:none;color:#fff}
+.phone.scanning .homebar{background:#fff}
+
 @media (prefers-reduced-motion:reduce){.ring,.umring,.rstripe,.cab-hl{animation:none}.toast{transition:none}.tile{transition:none}}
 [hidden]{display:none!important}
 </style>
@@ -311,6 +330,13 @@ input[type=range]{width:100%;accent-color:var(--ink)}
       </div>
     </div>
     <div class="modal" id="modal" hidden></div>
+    <div class="scan" id="scan" role="dialog" aria-modal="true" aria-label="Scanner un QR code" hidden>
+      <video id="scan-video" playsinline muted autoplay></video>
+      <div class="aim" aria-hidden="true"></div>
+      <div class="hd"><div><h3>Scanner un QR</h3><span>Visez le code collé sur le poste</span></div><button class="x" data-act="scan-close" aria-label="Fermer"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+      <div class="ft"><p id="scan-msg" role="status"></p>
+        <label class="btn">Prendre une photo du QR<input type="file" id="scan-file" class="sr" accept="image/*" capture="environment"></label></div>
+    </div>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
     <div class="statusbar frame-only" aria-hidden="true"><span id="clock">9:41</span><span class="r">
       <svg viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
@@ -642,10 +668,13 @@ function qrSVG(text){
     const q=qrcode(0,'M');q.addData(text);q.make();
     const n=q.getModuleCount();let d='';
     for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))d+=`M${c} ${r}h1v1h-1z`;
-    return `<svg viewBox="-2 -2 ${n+4} ${n+4}" shape-rendering="crispEdges" role="img" aria-label="QR code"><rect x="-2" y="-2" width="${n+4}" height="${n+4}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+    return `<svg viewBox="-4 -4 ${n+8} ${n+8}" shape-rendering="crispEdges" role="img" aria-label="QR code"><rect x="-4" y="-4" width="${n+8}" height="${n+8}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
   }catch(e){return `<svg viewBox="0 0 48 48" role="img" aria-label="QR code indisponible"><rect width="48" height="48" fill="#fff"/><use href="#i-qr" x="6" y="6" width="36" height="36" color="#000"/></svg>`}
 }
-const posteUrl=id=>location.href.split('#')[0]+'#poste-'+id;
+// QR codes must open a public address: use this page's own when it is one, else the published site
+const PUBLIC_URL='https://oscardrn.github.io/triway/';
+const onPublicSite=window.top===window&&location.protocol==='https:';
+const posteUrl=id=>(onPublicSite?location.origin+location.pathname:PUBLIC_URL)+'#poste-'+id;
 const fromPoste=()=>{const p=POSTE(S.poste);return {x:p.x,y:p.y,a:'p_'+p.id,b:null}};
 
 /* =====================================================================
@@ -666,6 +695,7 @@ function renderHome(){
       <span class="qr">${icon('i-qr')}</span>
       <span><small>Vous êtes ici (QR scanné)</small><b>${esc(po.name)} · Poste ${po.num}</b></span>
       <span class="chg">Changer</span></button>
+    <button class="btn wide scanbtn" data-act="scan-open">${icon('i-qr')} Scanner un QR code</button>
     <h2 class="title">Où je jette ?</h2>
     <p class="sub">Touchez le déchet que vous tenez.</p>
     <div class="grid">${tiles}</div>
@@ -775,7 +805,7 @@ function renderPlanner(){
 }
 function renderQR(){
   const el=$('#g-qr');if(!el)return;
-  el.innerHTML=`<p class="sub" style="margin-bottom:12px">Un QR par poste, à imprimer et à coller à hauteur des yeux. Il ouvre directement « Où je jette ? » avec le bon poste.</p><div class="qrgrid">${POSTES.map(p=>`<div class="qrc"><div class="q">${qrSVG(posteUrl(p.id))}</div><b>Poste ${p.num}</b><small>${esc(p.name)}</small><button class="btn ghost sm wide" data-act="scan" data-id="${p.id}">Simuler le scan</button></div>`).join('')}</div>`;
+  el.innerHTML=`<p class="sub" style="margin-bottom:12px">Un QR par poste, à imprimer et à coller à hauteur des yeux. Il ouvre directement « Où je jette ? » avec le bon poste.</p>${onPublicSite?'<a class="btn wide" style="margin-bottom:12px" href="affiches.html" target="_blank" rel="noopener">Imprimer les affiches QR</a>':''}<div class="qrgrid">${POSTES.map(p=>`<div class="qrc"><div class="q">${qrSVG(posteUrl(p.id))}</div><b>Poste ${p.num}</b><small>${esc(p.name)}</small><button class="btn ghost sm wide" data-act="scan" data-id="${p.id}">Simuler le scan</button></div>`).join('')}</div>`;
 }
 function renderLegend(){
   $('#g-leg').innerHTML=`<p class="sub" style="margin-bottom:12px">La même couleur, le même pictogramme et la même ouverture sur l'écran, au sol et sur l'armoire. Le motif de la ligne aide aussi les personnes qui distinguent mal les couleurs.</p>
@@ -973,6 +1003,74 @@ function reportBlock(){
 }
 
 /* =====================================================================
+   QR SCANNER (camera, or a photo when live video is not available)
+   ===================================================================== */
+const scanEl=$('#scan'),video=$('#scan-video'),scanCanvas=document.createElement('canvas');
+let scanStream=null,scanTimer=0,scanSeq=0;
+const scanMsg=t=>{$('#scan-msg').textContent=t};
+const announce=id=>{const p=POSTE(id);toast(`QR scanné : ${p.name} · Poste ${p.num}`)};
+async function openScan(){
+  const seq=++scanSeq;
+  scanEl.hidden=false;phone.classList.add('scanning');
+  if(typeof jsQR!=='function'){scanMsg('Le lecteur n’a pas pu se charger. Scannez avec l’appareil photo du téléphone.');return}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){scanMsg('Caméra en direct indisponible ici. Prenez une photo du QR.');return}
+  scanMsg('Autorisez la caméra pour scanner.');
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+    if(seq!==scanSeq){stream.getTracks().forEach(t=>t.stop());return}
+    scanStream=stream;video.srcObject=stream;
+    await video.play().catch(()=>{});
+    scanMsg('Placez le QR code dans le cadre.');
+    scanTick(seq);
+  }catch(e){
+    if(seq!==scanSeq)return;
+    scanMsg(e&&e.name==='NotAllowedError'?'Caméra refusée. Autorisez-la dans le navigateur, ou prenez une photo.':'Caméra indisponible. Prenez une photo du QR.');
+  }
+}
+function readQR(source,w,h){
+  const k=Math.min(1,900/Math.max(w,h));
+  scanCanvas.width=Math.round(w*k);scanCanvas.height=Math.round(h*k);
+  const ctx=scanCanvas.getContext('2d',{willReadFrequently:true});
+  ctx.drawImage(source,0,0,scanCanvas.width,scanCanvas.height);
+  const img=ctx.getImageData(0,0,scanCanvas.width,scanCanvas.height);
+  const found=jsQR(img.data,img.width,img.height);
+  return found?found.data:null;
+}
+function scanTick(seq){
+  if(seq!==scanSeq)return;
+  if(video.readyState>=2&&video.videoWidth){const text=readQR(video,video.videoWidth,video.videoHeight);if(text&&useQR(text))return}
+  scanTimer=setTimeout(()=>scanTick(seq),150);
+}
+// only the poste identifier is read from a code; no scanned address is ever opened
+function useQR(text){
+  const m=/#poste-([a-z]+)$/.exec(text.trim());
+  if(!m||!POSTES.some(p=>p.id===m[1])){scanMsg('Ce QR code n’est pas un poste TriWay.');return false}
+  goToPoste(m[1]);return true;
+}
+function goToPoste(id){
+  closeScan();if(nav.on)closeNav();
+  setPoste(id);showTab('jeter');$('#v-jeter').scrollTop=0;
+  if(navigator.vibrate)try{navigator.vibrate(60)}catch(e){}
+  announce(id);
+}
+function closeScan(){
+  scanSeq++;clearTimeout(scanTimer);
+  if(scanStream){scanStream.getTracks().forEach(t=>t.stop());scanStream=null}
+  video.srcObject=null;scanEl.hidden=true;phone.classList.remove('scanning');
+}
+$('#scan-file').addEventListener('change',e=>{
+  const file=e.target.files[0];e.target.value='';
+  if(!file||typeof jsQR!=='function')return;
+  const img=new Image(),url=URL.createObjectURL(file);
+  img.onload=()=>{
+    const text=readQR(img,img.naturalWidth,img.naturalHeight);URL.revokeObjectURL(url);
+    if(text)useQR(text);else scanMsg('Aucun QR code trouvé. Rapprochez-vous et reprenez la photo.');
+  };
+  img.onerror=()=>{URL.revokeObjectURL(url);scanMsg('Photo illisible. Réessayez.')};
+  img.src=url;
+});
+
+/* =====================================================================
    EVENTS
    ===================================================================== */
 function showTab(name){
@@ -985,7 +1083,9 @@ const ACT={
   tile:el=>openNav(el.dataset.t),
   'poste-open':()=>openPostes(),
   'poste-pick':el=>setPoste(el.dataset.id),
-  scan:el=>{setPoste(el.dataset.id);showTab('jeter');toast('QR scanné : '+POSTE(el.dataset.id).name)},
+  scan:el=>goToPoste(el.dataset.id),
+  'scan-open':()=>openScan(),
+  'scan-close':()=>closeScan(),
   'nav-close':()=>closeNav(),
   'nav-start':()=>startDrive(),
   'nav-stop':()=>stopDrive(),
@@ -1026,12 +1126,14 @@ phone.addEventListener('input',e=>{
   }
 });
 phone.addEventListener('change',e=>{if(e.target.id==='bin-range'){renderPoints();renderHome()}});
-window.addEventListener('hashchange',()=>{const h=posteFromHash();if(h&&h!==S.poste){S.poste=h;save();renderHome();renderQR()}});
+window.addEventListener('hashchange',()=>{const h=posteFromHash();if(h&&h!==S.poste)goToPoste(h)});
 
 /* =====================================================================
    BOOT
    ===================================================================== */
 renderHome();initPoints();initGestion();
+// opened by scanning a poste's code: confirm where we are
+if(posteFromHash()){save();announce(S.poste)}
 // iPhone frame: scale the 417 x 876 device to the window; the clock shows the real time
 function fitDevice(){
   const sc=$('#scaler');
@@ -1049,7 +1151,7 @@ function loop(now){
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-window.__triway={S,nav,plan,openNav,TYPES,POINTS};
+window.__triway={S,nav,plan,openNav,openScan,closeScan,qrSVG,posteUrl,TYPES,POINTS};
 })();
 </script>
 </body>

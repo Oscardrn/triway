@@ -14,6 +14,14 @@ Démo : https://oscardrn.github.io/triway/
 
 Le plan, les distances et les niveaux des bacs sont des données d'exemple.
 
+## QR codes
+
+- Affiches à imprimer : https://oscardrn.github.io/triway/affiches.html
+- Scanner un code avec l'appareil photo du téléphone ouvre l'app sur le bon poste.
+- Le bouton « Scanner un QR code » de l'app lit aussi ces codes. L'image reste sur le téléphone.
+
+La liste des postes est présente dans `index.html` et dans `affiches.html` : modifier les deux ensemble.
+
 ## Lancer en local
 
 ```
