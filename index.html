@@ -15,7 +15,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <style>
-/* Layout concept: a phone-sized wayfinding app (home / points / manager) beside a short pitch column on desktop.
+/* Layout concept: a phone-sized wayfinding app (home / points / manager), shown alone and centred.
    Signage language: hospital-style solid colour blocks, Barlow Semi Condensed codes, Atkinson Hyperlegible text. */
 :root{
   --bg:#E9EFEE; --surface:#FFFFFF; --surface-2:#F2F6F5; --ink:#0F2437; --ink-2:#4F6372; --line:#D3DEDD;
@@ -53,8 +53,9 @@ svg{display:block}
 
 /* ---------- stage ---------- */
 .stage{height:100%;display:flex;justify-content:center;align-items:center}
-.pitch{display:none}
 .scaler,.device{width:100%;height:100%}
+.phone *{scrollbar-width:none}
+.phone ::-webkit-scrollbar{display:none}
 .phone{--sat:0px;--sab:0px;position:relative;width:100%;height:100%;display:flex;flex-direction:column;overflow:hidden;background:var(--bg);isolation:isolate}
 .frame-only{display:none}
 /* real phone: full screen, the notch and home bar are the device's own */
@@ -69,31 +70,12 @@ svg{display:block}
   .phone{width:393px;height:852px;border-radius:54px;--sat:54px;--sab:34px}
   .frame-only{display:block}
 }
-@media (min-width:1000px){
-  .stage{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:80px;max-width:1160px;margin:0 auto;padding:16px 32px}
-  .pitch{display:block;overflow:auto;max-height:100%;padding:8px 0}
-}
 .island{position:absolute;top:12px;left:50%;transform:translateX(-50%);width:124px;height:36px;border-radius:20px;background:#000;z-index:100;pointer-events:none}
 .statusbar{position:absolute;top:0;left:0;right:0;height:54px;z-index:90;display:flex;align-items:center;justify-content:space-between;padding:8px 32px 0 48px;font:700 17px var(--font-body);color:var(--ink);pointer-events:none;background:linear-gradient(to bottom,var(--bg) 62%,transparent)}
 .phone.navon .statusbar{background:none}
 .statusbar .r{display:flex;gap:6px;align-items:center}
 .statusbar svg{height:12.5px;width:auto;fill:currentColor}
 .homebar{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:140px;height:5px;border-radius:3px;background:var(--ink);z-index:100;pointer-events:none}
-.pitch h1{font:700 64px/0.95 var(--font-sign);letter-spacing:-.01em;margin:0 0 10px}
-.pitch .tag{font:600 22px/1.2 var(--font-sign);display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin:0 0 22px;color:var(--ink-2)}
-.pitch .tag b{color:var(--ink)}
-.pitch .arr{width:20px;height:20px;color:var(--ink-2)}
-.pitch p{max-width:46ch;color:var(--ink-2);margin:0 0 22px}
-.pitch ol{list-style:none;padding:0;margin:0 0 26px;display:grid;gap:12px;max-width:50ch}
-.pitch ol li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;align-items:start}
-.pitch ol li i{font:700 18px/34px var(--font-sign);font-style:normal;background:var(--ink);color:var(--bg);border-radius:8px;text-align:center}
-.pitch ol li span{display:block;font-weight:700}
-.pitch ol li small{display:block;color:var(--ink-2);font-size:14px}
-.try{border-top:2px solid var(--line);padding-top:16px;max-width:50ch}
-.try h2{font:700 15px var(--font-sign);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2);margin:0 0 8px}
-.try ul{margin:0;padding-left:18px;display:grid;gap:4px;color:var(--ink-2)}
-.swatches{display:flex;gap:6px;margin:0 0 22px}
-.swatches i{width:34px;height:10px;border-radius:5px}
 
 /* ---------- views ---------- */
 .views{flex:1;min-height:0;position:relative}
@@ -309,29 +291,6 @@ input[type=range]{width:100%;accent-color:var(--ink)}
 </svg>
 
 <div class="stage">
-  <aside class="pitch" aria-label="Présentation">
-    <h1>TriWay</h1>
-    <p class="tag"><b>1 déchet</b><svg class="arr ic"><use href="#t-right"/></svg><b>1 couleur</b><svg class="arr ic"><use href="#t-right"/></svg><b>1 chemin</b></p>
-    <div class="swatches" aria-hidden="true"></div>
-    <p>Le GPS du tri des déchets à l'hôpital. On scanne le QR collé sur le poste, on touche le pictogramme du déchet, et l'écran indique le point de tri le plus proche, avec une ligne de couleur à suivre comme au sol.</p>
-    <ol>
-      <li><i>1</i><div><span>Une couleur et un pictogramme par déchet</span><small>Les mêmes sur l'écran, au sol et sur l'armoire. Pas de jaune ni de noir, réservés à la sécurité.</small></div></li>
-      <li><i>2</i><div><span>« Où je jette ? » en un geste</span><small>Un QR code par poste. Rien à taper.</small></div></li>
-      <li><i>3</i><div><span>Un chemin tracé au sol</span><small>Une ligne de couleur du poste au point de tri, avec des panneaux « Vous êtes ici » aux croisements.</small></div></li>
-      <li><i>4</i><div><span>Un totem visible de loin</span><small>PC1, PC2… en hauteur, placé au centre, loin de la chaleur à cause des piles au lithium.</small></div></li>
-      <li><i>5</i><div><span>Une armoire qui évite les erreurs</span><small>Chaque bac a une ouverture à la forme du déchet et une fenêtre de niveau.</small></div></li>
-    </ol>
-    <div class="try">
-      <h2>À essayer</h2>
-      <ul>
-        <li>Touchez <b>Piles</b>, puis <b>Démarrer</b>.</li>
-        <li>À l'arrivée, signalez un <b>bac plein</b> : l'itinéraire est recalculé.</li>
-        <li>En route, signalez un <b>couloir bloqué</b> comme sur Waze.</li>
-        <li>Onglet <b>Gestion</b> : le meilleur emplacement d'un nouveau point de tri.</li>
-      </ul>
-    </div>
-  </aside>
-
   <div class="scaler" id="scaler"><div class="device" id="device"><div class="phone" id="phone">
     <div class="views">
       <section class="view on" id="v-jeter" aria-label="Où je jette ?"></section>
@@ -1072,14 +1031,12 @@ window.addEventListener('hashchange',()=>{const h=posteFromHash();if(h&&h!==S.po
 /* =====================================================================
    BOOT
    ===================================================================== */
-// colour strip in the pitch column
-document.querySelector('.swatches').innerHTML=TYPES.map(t=>`<i style="background:${t.color}"></i>`).join('');
 renderHome();initPoints();initGestion();
 // iPhone frame: scale the 417 x 876 device to the window; the clock shows the real time
 function fitDevice(){
   const sc=$('#scaler');
   if(innerWidth<560){sc.style.removeProperty('--k');return}
-  sc.style.setProperty('--k',clamp((innerHeight-28)/876,.35,1).toFixed(3));
+  sc.style.setProperty('--k',clamp(Math.min((innerHeight-28)/876,(innerWidth-32)/417),.35,1).toFixed(3));
 }
 fitDevice();window.addEventListener('resize',fitDevice);
 function tickClock(){const d=new Date(),c=$('#clock');if(c)c.textContent=d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')}
