@@ -2,7 +2,7 @@
 
 Le GPS du tri des déchets à l'hôpital : **1 déchet → 1 couleur → 1 chemin**.
 
-Démo : https://triway.oscardrn.be
+Démo : https://oscardrn.github.io/triway/
 
 ## Fonctions
 
@@ -26,5 +26,9 @@ L'application tient dans `index.html`. La police et la librairie QR sont chargé
 
 ## Publication
 
-GitHub Pages sert la branche `main` (racine). Le domaine est défini dans le fichier `CNAME`.
-Chez le fournisseur DNS, il faut un enregistrement `CNAME` du sous-domaine vers `oscardrn.github.io`.
+GitHub Pages sert la branche `main` (racine).
+
+Pour utiliser un sous-domaine plus tard :
+
+1. Chez le fournisseur DNS, ajouter un enregistrement `CNAME` du sous-domaine vers `oscardrn.github.io`.
+2. Dans le dépôt, ouvrir Settings → Pages et saisir ce sous-domaine dans « Custom domain ».
